@@ -42,8 +42,6 @@ npm install
 **API (`apps/api/.env`)** — copy from `apps/api/.env.example`:
 ```env
 PORT=8787
-MONGODB_URI=mongodb://127.0.0.1:27017
-MONGODB_DB=SRET
 JWT_SECRET=replace-with-a-long-random-secret
 JWT_EXPIRY_SECONDS=3600
 OTP_TTL_MINUTES=10
