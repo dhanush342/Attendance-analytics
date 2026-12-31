@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader, Card, CardTitle, Button, Select, Field, Spinner } from "@/components/ui";
-import { progressReportApi, saveBlob } from "@/lib/api";
+import { progressReportApi, studentApiAdmin, saveBlob } from "@/lib/api";
 import { useToken } from "@/lib/hooks";
 import { useClaims } from "@/store/authStore";
 
@@ -30,18 +30,26 @@ function ProgressReportContent() {
     enabled: !!token && isParent,
   });
 
+  const staffStudents = useQuery({
+    queryKey: ["students"],
+    queryFn: () => studentApiAdmin.list(token!),
+    enabled: !!token && !isParent,
+  });
+
   useEffect(() => {
     if (isParent && !selectedChildId && children.data?.length) {
       setSelectedChildId(children.data[0].studentId);
+    } else if (!isParent && !selectedChildId && staffStudents.data?.length) {
+      setSelectedChildId(staffStudents.data[0].id);
     }
-  }, [isParent, selectedChildId, children.data]);
+  }, [isParent, selectedChildId, children.data, staffStudents.data]);
 
-  const activeStudentId = isParent ? selectedChildId : queryStudentId;
+  const activeStudentId = selectedChildId;
 
   const report = useQuery({
     queryKey: ["progress-report", activeStudentId],
     queryFn: () => progressReportApi.get(token!, { studentId: activeStudentId }),
-    enabled: !!token && (!isParent || !!activeStudentId),
+    enabled: !!token && !!activeStudentId,
   });
 
   const handleExport = async (format: "csv" | "xlsx") => {
@@ -68,6 +76,21 @@ function ProgressReportContent() {
                   {children.data.map((c) => (
                     <option key={c.studentId} value={c.studentId}>
                       {c.name} ({c.rollNo} — {c.sectionName})
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          ) : !isParent && staffStudents.data && staffStudents.data.length > 0 ? (
+            <div className="w-80">
+              <Field label="Select student">
+                <Select
+                  value={selectedChildId ?? ""}
+                  onChange={(e) => setSelectedChildId(e.target.value)}
+                >
+                  {staffStudents.data.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.rollNo} — {s.name} ({s.section?.name ?? "Batch"})
                     </option>
                   ))}
                 </Select>

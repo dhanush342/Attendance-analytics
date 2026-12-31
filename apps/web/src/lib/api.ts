@@ -1,10 +1,18 @@
-import type { Role } from "@/store/authStore";
+import { useAuthStore, type Role } from "@/store/authStore";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8787";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
+  }
+}
+
+function handleUnauthorized(token?: string | null) {
+  if (!token || typeof window === "undefined") return;
+  useAuthStore.getState().logout();
+  if (window.location.pathname !== "/login") {
+    window.location.replace("/login");
   }
 }
 
@@ -17,6 +25,7 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
       ...options.headers,
     },
   });
+  if (res.status === 401) handleUnauthorized(token);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, (data as any).error ?? "Request failed");
   return data as T;
@@ -29,6 +38,7 @@ async function requestText<T>(path: string, body: string, token: string): Promis
     headers: { "Content-Type": "text/plain", Authorization: `Bearer ${token}` },
     body,
   });
+  if (res.status === 401) handleUnauthorized(token);
   const data = await res.json().catch(() => ({}));
   // 422 carries row-level validation errors as a normal payload — the caller renders them.
   if (!res.ok && res.status !== 422) throw new ApiError(res.status, (data as any).error ?? "Request failed");
@@ -320,12 +330,14 @@ export type AuditLog = {
   oldStatus: string | null;
   newStatus: string;
   reason: string;
-  createdAt: string;
+  createdAt?: string;
+  changedAt?: string;
   changedByUser?: { id: string; name: string } | null;
+  changedBy?: { name: string; email?: string } | null;
   attendance?: {
     date: string;
     hourNumber: number;
-    student?: { rollNo: string; user?: { name: string } };
+    student?: { rollNo: string; name?: string; user?: { name: string } };
     subject?: { name: string };
   } | null;
 };

@@ -41,6 +41,12 @@ type AuthState = {
   setHasHydrated: (v: boolean) => void;
 };
 
+export function isTokenExpired(token: string | null): boolean {
+  const claims = decodeClaims(token);
+  if (!claims || typeof claims.exp !== "number") return true;
+  return claims.exp * 1000 <= Date.now();
+}
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
@@ -53,6 +59,9 @@ export const useAuthStore = create<AuthState>()(
     {
       name: "attendance-auth",
       onRehydrateStorage: () => (state) => {
+        if (state?.token && isTokenExpired(state.token)) {
+          state.logout();
+        }
         state?.setHasHydrated(true);
       },
     }

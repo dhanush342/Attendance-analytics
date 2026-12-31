@@ -680,12 +680,46 @@ export class MongoPrismaClient {
 let cachedClient: MongoPrismaClient | null = null;
 let cachedKey = "";
 
+async function ensureIndexes(db: Db): Promise<void> {
+  await Promise.all([
+    db.collection("attendance").createIndex({ id: 1 }),
+    db.collection("attendance").createIndex({ semesterId: 1, countsForAttendance: 1, sectionId: 1, date: 1 }),
+    db.collection("attendance").createIndex({ sectionId: 1, date: 1, hourNumber: 1 }),
+    db.collection("attendance").createIndex({ studentId: 1, semesterId: 1 }),
+    db.collection("audit_logs").createIndex({ id: 1 }),
+    db.collection("audit_logs").createIndex({ attendanceId: 1 }),
+    db.collection("audit_logs").createIndex({ changedAt: -1 }),
+    db.collection("timetables").createIndex({ id: 1 }),
+    db.collection("timetables").createIndex({ sectionId: 1, semesterId: 1, dayOfWeek: 1, hourNumber: 1 }),
+    db.collection("assessments").createIndex({ id: 1 }),
+    db.collection("assessments").createIndex({ semesterId: 1, sectionId: 1, subjectId: 1 }),
+    db.collection("assessment_marks").createIndex({ id: 1 }),
+    db.collection("assessment_marks").createIndex({ studentId: 1 }),
+    db.collection("teacher_allocations").createIndex({ id: 1 }),
+    db.collection("teacher_allocations").createIndex({ facultyId: 1, sectionId: 1, subjectId: 1 }),
+    db.collection("users").createIndex({ id: 1 }),
+    db.collection("users").createIndex({ email: 1 }),
+    db.collection("users").createIndex({ organizationId: 1, role: 1 }),
+    db.collection("faculty").createIndex({ id: 1 }),
+    db.collection("faculty").createIndex({ userId: 1 }),
+    db.collection("students").createIndex({ id: 1 }),
+    db.collection("students").createIndex({ sectionId: 1, status: 1, rollNo: 1 }),
+    db.collection("sections").createIndex({ id: 1 }),
+    db.collection("sections").createIndex({ semesterId: 1 }),
+    db.collection("hour_configs").createIndex({ id: 1 }),
+    db.collection("hour_configs").createIndex({ semesterId: 1, dayOfWeek: 1, hourNumber: 1 }),
+  ]).catch((err) => {
+    console.warn("[mongoAdapter] Index creation warning:", err?.message ?? err);
+  });
+}
+
 export async function getMongoClient(uri: string, dbName: string): Promise<MongoPrismaClient> {
   const key = `${uri}/${dbName}`;
   if (cachedClient && cachedKey === key) return cachedClient;
 
   const client = new MongoClient(uri);
   await client.connect();
+  await ensureIndexes(client.db(dbName));
   cachedClient = new MongoPrismaClient(client, dbName);
   cachedKey = key;
   return cachedClient;

@@ -35,9 +35,9 @@ export const lockAttendanceSchema = z.object({
 });
 
 export const auditLogQuerySchema = z.object({
-  studentId: z.string().cuid().optional(),
-  sectionId: z.string().cuid().optional(),
-  subjectId: z.string().cuid().optional(),
+  studentId: z.string().min(1).optional(),
+  sectionId: z.string().min(1).optional(),
+  subjectId: z.string().min(1).optional(),
   dateFrom: z.string().date().optional(),
   dateTo: z.string().date().optional(),
 });

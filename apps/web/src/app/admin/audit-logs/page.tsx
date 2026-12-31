@@ -71,13 +71,13 @@ export default function AuditLogsPage() {
                     <Badge tone="blue">{log.newStatus}</Badge>
                   </div>
                   <p className="mt-1 text-sm text-slate-700">
-                    {log.attendance?.student?.rollNo ?? "—"} {log.attendance?.student?.user?.name ?? ""}
+                    {log.attendance?.student?.rollNo ?? "—"} {log.attendance?.student?.name ?? log.attendance?.student?.user?.name ?? ""}
                     {log.attendance?.subject?.name ? ` · ${log.attendance.subject.name}` : ""}
                     {log.attendance ? ` · hour ${log.attendance.hourNumber}` : ""}
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    {log.attendance?.date?.slice(0, 10) ?? ""} · by {log.changedByUser?.name ?? "unknown"} ·{" "}
-                    {new Date(log.createdAt).toLocaleString()}
+                    {log.attendance?.date?.slice(0, 10) ?? ""} · by {log.changedBy?.name ?? log.changedByUser?.name ?? "unknown"} ·{" "}
+                    {(log.changedAt ?? log.createdAt) ? new Date(log.changedAt ?? log.createdAt!).toLocaleString() : "—"}
                   </p>
                   <p className="mt-1 text-xs italic text-slate-600">“{log.reason}”</p>
                 </li>

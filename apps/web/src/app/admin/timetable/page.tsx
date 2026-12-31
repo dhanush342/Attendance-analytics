@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
 import {
@@ -20,6 +20,7 @@ import {
 import {
   timetableApi,
   timetableOverrideApi,
+  hourConfigApi,
   subjectApi,
   facultyApi,
   ApiError,
@@ -43,6 +44,14 @@ export default function TimetablePage() {
   const sections = useSections(semesterId);
   const [sectionId, setSectionId] = useState("");
   const [mode, setMode] = useState<Mode>("edit");
+
+  useEffect(() => {
+    const list = sections.data;
+    if (!list?.length) return;
+    if (!sectionId || !list.some((s) => s.id === sectionId)) {
+      setSectionId(list[0].id);
+    }
+  }, [sections.data, sectionId]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -76,6 +85,15 @@ export default function TimetablePage() {
     queryFn: () => timetableApi.list(token!, { sectionId }),
     enabled: !!token && !!sectionId,
   });
+  const hourConfigs = useQuery({
+    queryKey: ["hour-config", semesterId],
+    queryFn: () => hourConfigApi.list(token!, semesterId),
+    enabled: !!token && !!semesterId,
+  });
+  const hourTimeByNumber = new Map<number, string>();
+  for (const h of hourConfigs.data?.["1"] ?? Object.values(hourConfigs.data ?? {})[0] ?? []) {
+    hourTimeByNumber.set(h.hourNumber, `${h.startTime}–${h.endTime}`);
+  }
   const subjects = useQuery({ queryKey: ["subjects"], queryFn: () => subjectApi.list(token!), enabled: !!token });
   const faculty = useQuery({ queryKey: ["faculty"], queryFn: () => facultyApi.list(token!), enabled: !!token });
   const overrides = useQuery({
@@ -363,7 +381,14 @@ export default function TimetablePage() {
                   <tbody>
                     {HOURS.map((hour) => (
                       <tr key={hour}>
-                        <td className="border p-1 text-center text-slate-500">{hour}</td>
+                        <td className="border p-1 text-center text-slate-500">
+                          <div className="font-medium text-slate-700">{hour}</div>
+                          {hourTimeByNumber.get(hour) && (
+                            <div className="whitespace-nowrap text-[9px] text-slate-400">
+                              {hourTimeByNumber.get(hour)}
+                            </div>
+                          )}
+                        </td>
                         {WEEKDAYS.map((day) => {
                           const cell = bySlot.get(`${day}-${hour}`);
                           const entry = cell?.entry;

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useAuthStore, useClaims, isAdminRole, type Role } from "@/store/authStore";
+import { useAuthStore, useClaims, isAdminRole, isTokenExpired, type Role } from "@/store/authStore";
 import { notificationApi } from "@/lib/api";
 import { cn } from "./ui";
 
@@ -69,8 +69,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // Wait for the persisted token to load from localStorage before deciding to bounce —
     // otherwise every hard navigation/reload redirects a signed-in user to /login for
     // one frame while `token` is still its pre-hydration `null`.
-    if (hasHydrated && !token) router.replace("/login");
-  }, [hasHydrated, token, router]);
+    if (!hasHydrated) return;
+    if (!token || isTokenExpired(token)) {
+      if (token) logout();
+      router.replace("/login");
+    }
+  }, [hasHydrated, token, logout, router]);
 
   const { data: unread } = useQuery({
     queryKey: ["notifications", "unread"],

@@ -21,13 +21,15 @@ All reads and writes go **directly** to MongoDB 8.0 database **`SRET`** at `mong
 | Collection | Docs | Purpose |
 | --- | :---: | --- |
 | `students` | 96 | Batch-1 (50) & Batch-2 (46) |
-| `users` | 99 | Admin + 2 Class Teachers + 96 locked student records |
-| `faculty` | 2 | Class Teacher Batch-1 & Class Teacher Batch-2 |
-| `subjects` | 15 | 8 core graded + 7 attendance-only |
-| `assessments` | 16 | `Semester Assessment` (max 100) per core subject × 2 batches |
-| `assessment_marks` | 768 | Marks per student per core subject |
+| `users` | 129 | Admin + 2 Class Teachers + 30 subject faculty (inactive) + 96 locked student records |
+| `faculty` | 32 | 2 Class Teachers + 30 subject faculty (15 subjects × 2 batches) |
+| `subjects` | 15 | All 15 graded & attendance-tracked subjects (full official names) |
+| `hour_configs` | 42 | Mon–Sat × 7 periods (`08:00`–`15:45`) |
+| `timetables` | 84 | Complete 42-slot weekly grid × 2 batches (zero empty slots) |
+| `assessments` | 30 | `Semester Assessment` (max 100) per subject × 2 batches |
+| `assessment_marks` | 1,440 | Marks per student across all 15 subjects |
 | `attendance` | 144,000 | 100 periods per subject per student |
 | `grade_bands` | 6 | SRIHER / SRET 10-point scale (`O`, `A+`, `A`, `B+`, `B`, `RA`) |
-| `teacher_allocations` | 30 | Class Teacher ↔ subject ↔ batch links |
-| `student_overview` | 96 | Compass-friendly student summary view |
-| `audit_logs` / `mark_audit_logs` | — | Mandatory edit history with old/new values and reason |
+| `teacher_allocations` | 60 | 30 Class Teacher allocations + 30 Subject Faculty allocations |
+| `student_overview` | 96 | Compass-friendly student summary view (all 15 subjects) |
+| `audit_logs` / `mark_audit_logs` | 3+ | Edit history & pending correction notes with old/new values and reason |
